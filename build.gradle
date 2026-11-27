@@ -79,12 +79,12 @@ publishMods {
     changelog = providers.gradleProperty("release_changelog").orElse("Bug fixes and improvements")
     type = BETA
     modLoaders.add("fabric")
-    displayName = "Tubarcev's Anomalies For Tubakerta ${project.mod_version}"
 
     curseforge {
         accessToken = providers.gradleProperty("CURSEFORGE_TOKEN")
         projectId = "1533692"
         minecraftVersions.add("1.21.1")
+        displayName = "stalker-mod-1.21.1-${project.mod_version}"
         clientRequired = true
         serverRequired = true
         requires("fabric-api")
@@ -95,6 +95,8 @@ publishMods {
         accessToken = providers.gradleProperty("MODRINTH_TOKEN")
         projectId = "4iHN29Da"
         minecraftVersions.add("1.21.1")
+        version = "${project.mod_version}"
+        displayName = "${project.mod_version}"
         requires("fabric-api")
         requires("geckolib")
     }

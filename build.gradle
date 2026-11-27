@@ -1,7 +1,8 @@
 plugins {
-	id 'fabric-loom' version "${loom_version}"
-	id 'maven-publish'
+    id 'fabric-loom' version "${loom_version}"
+    id 'maven-publish'
     id 'org.jetbrains.kotlin.jvm'
+    id 'me.modmuss50.mod-publish-plugin' version '0.8.4'
 }
 
 version = project.mod_version
@@ -30,19 +31,18 @@ dependencies {
     modImplementation "software.bernie.geckolib:geckolib-fabric-1.21.1:4.6.6"
     modCompileOnly "maven.modrinth:iris:1.8.1+1.21.1-fabric"
     implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk8"
-
 }
 
 processResources {
-	inputs.property "version", project.version
+    inputs.property "version", project.version
 
-	filesMatching("fabric.mod.json") {
-		expand "version": inputs.properties.version
-	}
+    filesMatching("fabric.mod.json") {
+        expand "version": inputs.properties.version
+    }
 }
 
 tasks.withType(JavaCompile).configureEach {
-	it.options.release = 21
+    it.options.release = 21
 }
 
 java {
@@ -53,29 +53,49 @@ java {
 }
 
 jar {
-	inputs.property "projectName", project.name
+    inputs.property "projectName", project.name
 
-	from("LICENSE") {
-		rename { "${it}_${project.name}"}
-	}
+    from("LICENSE") {
+        rename { "${it}_${project.name}"}
+    }
 }
 
-// configure the maven publication
 publishing {
-	publications {
-		create("mavenJava", MavenPublication) {
-			from components.java
-		}
-	}
-
-	// See https://docs.gradle.org/current/userguide/publishing_maven.html for information on how to set up publishing.
-	repositories {
-		// Add repositories to publish to here.
-		// Notice: This block does NOT have the same function as the block in the top level.
-		// The repositories here will be used for publishing your artifact, not for
-		// retrieving dependencies.
-	}
+    publications {
+        create("mavenJava", MavenPublication) {
+            from components.java
+        }
+    }
+    repositories {
+    }
 }
+
 kotlin {
     jvmToolchain(21)
+}
+
+publishMods {
+    file = remapJar.archiveFile
+    changelog = providers.gradleProperty("release_changelog").orElse("Bug fixes and improvements")
+    type = BETA
+    modLoaders.add("fabric")
+    displayName = "Tubarcev's Anomalies For Tubakerta ${project.mod_version}"
+
+    curseforge {
+        accessToken = providers.gradleProperty("CURSEFORGE_TOKEN")
+        projectId = "1533692"
+        minecraftVersions.add("1.21.1")
+        clientRequired = true
+        serverRequired = true
+        requires("fabric-api")
+        requires("geckolib")
+    }
+
+    modrinth {
+        accessToken = providers.gradleProperty("MODRINTH_TOKEN")
+        projectId = "4iHN29Da"
+        minecraftVersions.add("1.21.1")
+        requires("fabric-api")
+        requires("geckolib")
+    }
 }

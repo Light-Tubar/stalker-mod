@@ -15,15 +15,15 @@ import java.util.Arrays;
 @Mixin(SoundOptionsScreen.class)
 public abstract class SoundOptionsScreenMixin {
 
-    
+
     @Inject(method = "getOptions", at = @At("RETURN"), cancellable = true)
     private static void addStalkerSoundSliders(GameOptions gameOptions, CallbackInfoReturnable<SimpleOption<?>[]> cir) {
         SimpleOption<?>[] original = cir.getReturnValue();
 
-        
+
         SimpleOption<?>[] modified = Arrays.copyOf(original, original.length + 2);
 
-        
+
         modified[original.length] = StalkerModConfigClient.EMISSION_VOLUME_OPTION;
         modified[original.length + 1] = StalkerModConfigClient.ANOMALY_VOLUME_OPTION;
 

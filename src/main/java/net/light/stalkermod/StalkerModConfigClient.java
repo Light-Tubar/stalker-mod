@@ -18,7 +18,7 @@ public class StalkerModConfigClient {
     public static final SimpleOption<Double> EMISSION_VOLUME_OPTION = new SimpleOption<>(
             "stalker.options.emission",
             SimpleOption.emptyTooltip(),
-            (text, value) -> Text.literal("Звук выбросов: " + (int)(value * 100.0) + "%"),
+            (text, value) -> Text.translatable("options.stalkermod.emission_volume", (int)(value * 100.0)),
             SimpleOption.DoubleSliderCallbacks.INSTANCE,
             emissionVolume,
             value -> {
@@ -30,7 +30,7 @@ public class StalkerModConfigClient {
     public static final SimpleOption<Double> ANOMALY_VOLUME_OPTION = new SimpleOption<>(
             "stalker.options.anomaly",
             SimpleOption.emptyTooltip(),
-            (text, value) -> Text.literal("Звук аномалий: " + (int)(value * 100.0) + "%"),
+            (text, value) -> Text.translatable("options.stalkermod.anomaly_volume", (int)(value * 100.0)),
             SimpleOption.DoubleSliderCallbacks.INSTANCE,
             anomalyVolume,
             value -> {

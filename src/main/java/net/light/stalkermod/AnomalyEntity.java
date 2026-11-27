@@ -40,7 +40,7 @@ public class AnomalyEntity extends Entity {
     @Override
     protected void initDataTracker(DataTracker.Builder builder) {
         builder.add(SYNC_RADIUS, 3.0f);
-        builder.add(SYNC_READY, true); 
+        builder.add(SYNC_READY, true);
     }
 
 
@@ -81,7 +81,7 @@ public class AnomalyEntity extends Entity {
             this.calculateDimensions();
         }
 
-        
+
 
         if (this.getWorld().isClient()) {
             if (this.dataTracker.get(SYNC_READY)) {
@@ -104,11 +104,11 @@ public class AnomalyEntity extends Entity {
             return;
         }
 
-        
+
         ServerWorld world = (ServerWorld) this.getWorld();
         this.dataTracker.set(SYNC_RADIUS, this.radius);
 
-        
+
         this.dataTracker.set(SYNC_READY, this.cooldown <= 0 && !this.isTriggered);
 
         if (cooldown > 0) {
@@ -126,22 +126,22 @@ public class AnomalyEntity extends Entity {
                     entity instanceof ElementalAnomalyEntity ||
                     entity instanceof EffectZoneEntity) return false;
 
-            
+
             if (entity instanceof net.minecraft.entity.decoration.painting.PaintingEntity ||
                     entity instanceof net.minecraft.entity.decoration.ItemFrameEntity ||
                     entity instanceof net.minecraft.entity.decoration.LeashKnotEntity) return false;
 
-            
+
             if (entity.squaredDistanceTo(this.getPos()) > radius * radius) return false;
 
-            
+
             if (entity instanceof PlayerEntity player) {
                 return !player.isCreative() && !player.isSpectator();
             }
 
-            
-            
-            
+
+
+
             return true;
         });
 
@@ -149,7 +149,7 @@ public class AnomalyEntity extends Entity {
             if (!targets.isEmpty()) {
                 isTriggered = true;
                 triggerTimer = 40;
-                
+
                 world.playSound(null, this.getX(), this.getY(), this.getZ(),
                         RegistryEntry.of(StalkerMod.TRAMPOLINE_ACTIVATE),
                         net.minecraft.sound.SoundCategory.BLOCKS, 2.0f, 1.0f);
@@ -179,7 +179,7 @@ public class AnomalyEntity extends Entity {
     private void spawnIdleDebris() {
         World w = this.getWorld();
 
-        
+
         if (w.random.nextFloat() < 0.5f) return;
 
         float currentRadius = this.dataTracker.get(SYNC_RADIUS);
@@ -188,21 +188,21 @@ public class AnomalyEntity extends Entity {
         double dist = w.random.nextDouble() * currentRadius;
 
         double px = getX() + Math.cos(angle) * dist;
-        
+
         double py = getY() + w.random.nextDouble() * (currentRadius * 0.5);
         double pz = getZ() + Math.sin(angle) * dist;
 
         double pullX = getX() - px;
         double pullZ = getZ() - pz;
 
-        
+
         double motionX = (pullX * 0.01) + (pullZ * 0.03);
-        double motionY = 0.01 + w.random.nextDouble() * 0.03; 
+        double motionY = 0.01 + w.random.nextDouble() * 0.03;
         double motionZ = (pullZ * 0.01) - (pullX * 0.03);
 
         w.addParticle(ParticleTypes.WHITE_ASH, px, py, pz, motionX, motionY, motionZ);
 
-        
+
         if (w.random.nextFloat() < 0.05f) {
             w.addParticle(ParticleTypes.CRIT, px, py, pz, motionX, motionY * 1.5, motionZ);
         }
@@ -219,7 +219,7 @@ public class AnomalyEntity extends Entity {
             double cy = this.getY() + 0.5;
             double cz = this.getZ();
 
-            
+
             w.addParticle(ParticleTypes.SOUL_FIRE_FLAME, cx + cos, cy + sin, cz, 0, 0, 0);
             w.addParticle(ParticleTypes.SOUL_FIRE_FLAME, cx + cos, cy, cz + sin, 0, 0, 0);
             w.addParticle(ParticleTypes.SOUL_FIRE_FLAME, cx, cy + cos, cz + sin, 0, 0, 0);
@@ -229,7 +229,7 @@ public class AnomalyEntity extends Entity {
     private void performImplosion(ServerWorld world, List<Entity> targets) {
         Vec3d center = this.getPos();
 
-        
+
         world.spawnParticles(net.minecraft.particle.ParticleTypes.EXPLOSION, center.x, center.y + 1, center.z, 3, 0.5, 0.5, 0.5, 0.1);
         world.playSound(null, center.x, center.y, center.z,
                 net.minecraft.sound.SoundEvents.ENTITY_BREEZE_WIND_BURST,
@@ -256,7 +256,7 @@ public class AnomalyEntity extends Entity {
         }
 
         isTriggered = false;
-        cooldown = 60; 
+        cooldown = 60;
     }
 
     @Override
@@ -279,13 +279,13 @@ public class AnomalyEntity extends Entity {
         return false;
     }
 
-    
+
     @Override
     public boolean isFireImmune() {
         return true;
     }
 
-    
+
     @Override
     public boolean canHit() {
         return !this.isRemoved();

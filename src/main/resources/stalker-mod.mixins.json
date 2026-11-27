@@ -7,7 +7,12 @@
     "DamageTrackerMixin",
     "LivingEntityMixin",
     "LightningEntityMixin",
-    "BlockEntityTypeMixin"
+    "BlockEntityTypeMixin",
+    "PlayerDeathMixin",
+    "ClientPlayerInteractionMixin",
+    "HideAutosaveIndicatorMixin",
+    "GameMenuScreenMixin",
+    "ServerWorldMixin"
   ],
 
   "client": [

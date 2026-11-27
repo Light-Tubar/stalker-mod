@@ -32,7 +32,7 @@ public class ElementalAnomalyEntity extends Entity {
     public float radius = 2.0f;
     public int cooldownTimer = 0;
 
-    
+
     public int clientActiveTimer = 0;
 
     private static final TrackedData<Integer> SYNC_TYPE = DataTracker.registerData(ElementalAnomalyEntity.class, TrackedDataHandlerRegistry.INTEGER);
@@ -62,16 +62,16 @@ public class ElementalAnomalyEntity extends Entity {
         }
 
 
-        
-        
-        
+
+
+
         if (this.getWorld().isClient()) {
             int currentType = this.dataTracker.get(SYNC_TYPE);
             float currentRadius = this.dataTracker.get(SYNC_RADIUS);
 
             spawnAmbientParticles(currentType, currentRadius);
 
-            
+
             if (this.clientActiveTimer > 0) {
                 this.clientActiveTimer--;
                 spawnActiveParticles(currentType, currentRadius);
@@ -84,20 +84,20 @@ public class ElementalAnomalyEntity extends Entity {
             return;
         }
 
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
         ServerWorld world = (ServerWorld) this.getWorld();
         this.dataTracker.set(SYNC_TYPE, this.type);
         this.dataTracker.set(SYNC_RADIUS, this.radius);
 
         if (this.cooldownTimer > 0) {
-            this.cooldownTimer--; 
+            this.cooldownTimer--;
 
-            
+
             if (this.type == 1 && this.cooldownTimer > 20) {
                 Box scanBox = new Box(this.getX() - radius, this.getY() - 1.0, this.getZ() - radius,
                         this.getX() + radius, this.getY() + 4.0f, this.getZ() + radius);
@@ -110,34 +110,34 @@ public class ElementalAnomalyEntity extends Entity {
                     Vec3d center = this.getPos();
                     double dx = Math.abs(entity.getX() - center.x);
                     double dz = Math.abs(entity.getZ() - center.z);
-                    return dx <= 0.7 && dz <= 0.7 && entity.getY() >= center.y - 0.5; 
+                    return dx <= 0.7 && dz <= 0.7 && entity.getY() >= center.y - 0.5;
                 });
 
                 for (Entity target : activeTargets) {
-                    target.setOnFireFor(8); 
+                    target.setOnFireFor(8);
                     if (this.age % 10 == 0) {
                         target.damage(world.getDamageSources().inFire(), 4.0f);
                     }
                 }
-            } 
+            }
 
 
             if (this.type == 1) {
-                
+
                 if (this.cooldownTimer <= 60 && this.cooldownTimer >= 20) {
                     net.minecraft.util.math.BlockPos lightPos = this.getBlockPos();
                     net.minecraft.block.BlockState state = world.getBlockState(lightPos);
 
                     if (state.isOf(net.minecraft.block.Blocks.LIGHT)) {
                         if (this.cooldownTimer == 20) {
-                            
+
                             world.removeBlock(lightPos, false);
                         } else {
-                            
-                            int targetLevel = (int) (15.0f * ((this.cooldownTimer - 20) / 40.0f));
-                            targetLevel = Math.max(1, Math.min(15, targetLevel)); 
 
-                            
+                            int targetLevel = (int) (15.0f * ((this.cooldownTimer - 20) / 40.0f));
+                            targetLevel = Math.max(1, Math.min(15, targetLevel));
+
+
                             if (state.get(net.minecraft.state.property.Properties.LEVEL_15) != targetLevel) {
                                 world.setBlockState(lightPos, state.with(net.minecraft.state.property.Properties.LEVEL_15, targetLevel), 3);
                             }
@@ -146,19 +146,19 @@ public class ElementalAnomalyEntity extends Entity {
                 }
             }
 
-            
+
             if (this.type == 2) {
-                
+
                 if (this.cooldownTimer <= 120 && this.cooldownTimer >= 105) {
                     net.minecraft.util.math.BlockPos lightPos = this.getBlockPos();
                     net.minecraft.block.BlockState state = world.getBlockState(lightPos);
 
                     if (state.isOf(net.minecraft.block.Blocks.LIGHT)) {
                         if (this.cooldownTimer == 105) {
-                            
+
                             world.removeBlock(lightPos, false);
                         } else {
-                            
+
                             int targetLevel = (int) (15.0f * ((this.cooldownTimer - 105) / 15.0f));
                             targetLevel = Math.max(1, Math.min(15, targetLevel));
 
@@ -170,16 +170,16 @@ public class ElementalAnomalyEntity extends Entity {
                 }
             }
 
-            return; 
+            return;
         }
 
 
-        
+
         float searchH = (type == 1) ? 4.0f : 2.0f;
         Box scanBox = new Box(this.getX() - radius, this.getY() - 1.0, this.getZ() - radius,
                 this.getX() + radius, this.getY() + searchH, this.getZ() + radius);
 
-        
+
         List<Entity> targets = world.getEntitiesByClass(Entity.class, scanBox, entity -> {
             if (entity instanceof AnomalyEntity ||
                     entity instanceof ElementalAnomalyEntity ||
@@ -235,24 +235,24 @@ public class ElementalAnomalyEntity extends Entity {
         }
 
         if (type == 0) {
-            
+
             world.playSound(null, getX(), getY(), getZ(), RegistryEntry.of(StalkerMod.ACID_ACTIVATE), SoundCategory.BLOCKS, 2.0f, 1.2f);
             world.playSound(null, getX(), getY(), getZ(), RegistryEntry.of(StalkerMod.ACID_ACTIVATE), SoundCategory.BLOCKS, 2.0f, 1.2f);
             this.cooldownTimer = 80;
         } else if (type == 1) {
             world.playSound(null, getX(), getY(), getZ(), RegistryEntry.of(StalkerMod.BURNER_ACTIVATE), SoundCategory.BLOCKS, 2.0f, 1.0f);
-            this.cooldownTimer = 260; 
+            this.cooldownTimer = 260;
             net.minecraft.util.math.BlockPos lightPos = this.getBlockPos();
             if (world.getBlockState(lightPos).isReplaceable()) {
                 world.setBlockState(lightPos, net.minecraft.block.Blocks.LIGHT.getDefaultState()
                         .with(net.minecraft.state.property.Properties.LEVEL_15, 15), 3);
             }
         } else if (type == 2) {
-            
+
             world.playSound(null, getX(), getY(), getZ(), RegistryEntry.of(StalkerMod.ELECTRO_ACTIVATE), SoundCategory.BLOCKS, 3.0f, 1.0f);
             this.cooldownTimer = 120;
 
-            
+
             net.minecraft.util.math.BlockPos lightPos = this.getBlockPos();
             if (world.getBlockState(lightPos).isReplaceable()) {
                 world.setBlockState(lightPos, net.minecraft.block.Blocks.LIGHT.getDefaultState()
@@ -261,7 +261,7 @@ public class ElementalAnomalyEntity extends Entity {
         }
     }
 
-    
+
     @Override
     public void handleStatus(byte status) {
         if (status == 3) {
@@ -269,7 +269,7 @@ public class ElementalAnomalyEntity extends Entity {
             float r = this.dataTracker.get(SYNC_RADIUS);
 
             if (t == 0) this.clientActiveTimer = 30;
-            if (t == 1) this.clientActiveTimer = 240; 
+            if (t == 1) this.clientActiveTimer = 240;
             if (t == 2) this.clientActiveTimer = 15;
 
             if (t == 0) {
@@ -278,7 +278,7 @@ public class ElementalAnomalyEntity extends Entity {
             } else if (t == 2) {
                 World w = this.getWorld();
 
-                
+
                 for (int i = 0; i < 5; i++) {
                     w.addParticle(ParticleTypes.FLASH,
                             getX() + (w.random.nextDouble() - 0.5) * 1.5,
@@ -287,50 +287,50 @@ public class ElementalAnomalyEntity extends Entity {
                             0, 0, 0);
                 }
 
-                
+
                 int numBolts = (int)(r * r * 4) + w.random.nextInt((int)(r * 2) + 1);
 
-                
+
                 numBolts = Math.max(15, numBolts);
 
                 for (int b = 0; b < numBolts; b++) {
-                    
-                    double angle = w.random.nextDouble() * Math.PI * 2; 
-                    double distance = w.random.nextDouble() * r;        
 
-                    
+                    double angle = w.random.nextDouble() * Math.PI * 2;
+                    double distance = w.random.nextDouble() * r;
+
+
                     double currentX = getX() + Math.cos(angle) * distance;
-                    double currentY = getY() + w.random.nextDouble() * 1.5; 
+                    double currentY = getY() + w.random.nextDouble() * 1.5;
                     double currentZ = getZ() + Math.sin(angle) * distance;
 
-                    
+
                     if (w.random.nextFloat() < 0.2f) {
                         w.addParticle(ParticleTypes.FLASH, currentX, currentY, currentZ, 0, 0, 0);
                     }
 
-                    
+
                     double dirX = (w.random.nextDouble() - 0.5) * 2.0;
                     double dirY = (w.random.nextDouble() - 0.5) * 2.0;
                     double dirZ = (w.random.nextDouble() - 0.5) * 2.0;
 
-                    
+
                     int segments = 2 + w.random.nextInt(4);
 
                     for (int s = 0; s < segments; s++) {
-                        
+
                         if (w.random.nextFloat() < 0.8f) {
-                            
+
                             dirX = (w.random.nextDouble() - 0.5) * 4.0;
                             dirY = (w.random.nextDouble() - 0.5) * 4.0;
                             dirZ = (w.random.nextDouble() - 0.5) * 4.0;
                         }
 
-                        
+
                         double nextX = currentX + dirX * 0.25;
                         double nextY = currentY + dirY * 0.25;
                         double nextZ = currentZ + dirZ * 0.25;
 
-                        
+
                         int particleDensity = 3;
                         for (int i = 0; i <= particleDensity; i++) {
                             double fraction = (double) i / particleDensity;
@@ -340,7 +340,7 @@ public class ElementalAnomalyEntity extends Entity {
 
                             w.addParticle(ParticleTypes.END_ROD, px, py, pz, 0, 0, 0);
 
-                            
+
                             if (w.random.nextBoolean()) {
                                 w.addParticle(ParticleTypes.ELECTRIC_SPARK, px, py, pz,
                                         (w.random.nextDouble()-0.5)*0.15,
@@ -349,7 +349,7 @@ public class ElementalAnomalyEntity extends Entity {
                             }
                         }
 
-                        
+
                         currentX = nextX;
                         currentY = nextY;
                         currentZ = nextZ;
@@ -359,18 +359,18 @@ public class ElementalAnomalyEntity extends Entity {
         }
     }
 
-    
+
     private void spawnActiveParticles(int type, float r) {
         World w = this.getWorld();
         if (type == 0) {
-            
+
             for(int i=0; i<4; i++) {
                 double px = getX() + (w.random.nextDouble()-0.5)*r;
                 double pz = getZ() + (w.random.nextDouble()-0.5)*r;
                 w.addParticle(ParticleTypes.SNEEZE, px, getY() + 0.2 + w.random.nextDouble()*0.5, pz,
                         0, 0.02 + w.random.nextDouble()*0.02, 0);
             }
-            
+
             if (this.age % 2 == 0) {
                 for(int i=0; i<4; i++) {
                     w.addParticle(ParticleTypes.GLOW,
@@ -381,22 +381,22 @@ public class ElementalAnomalyEntity extends Entity {
                 }
             }
         } else if (type == 1) {
-            
-            
+
+
             double fadeMultiplier = 1.0;
             if (this.clientActiveTimer <= 40) {
                 fadeMultiplier = this.clientActiveTimer / 40.0;
             }
 
-            
+
             double time = this.age * 0.3;
-            
+
             double waveX = Math.sin(time) * 0.08 * fadeMultiplier;
             double waveZ = Math.cos(time * 0.8) * 0.08 * fadeMultiplier;
 
-            
+
             int particles = (int) (15 * fadeMultiplier);
-            
+
             if (particles == 0 && w.random.nextDouble() < fadeMultiplier) {
                 particles = 1;
             }
@@ -407,20 +407,20 @@ public class ElementalAnomalyEntity extends Entity {
                 double pz = getZ() + (w.random.nextDouble() - 0.5) * 0.15;
 
                 double motionX = waveX + (w.random.nextDouble() - 0.5) * 0.015;
-                
-                
+
+
                 double motionY = (0.4 + w.random.nextDouble() * 0.3) * fadeMultiplier;
                 double motionZ = waveZ + (w.random.nextDouble() - 0.5) * 0.015;
 
                 w.addParticle(ParticleTypes.FLAME, px, py, pz, motionX, motionY, motionZ);
 
-                
+
                 if (w.random.nextFloat() < 0.05f * fadeMultiplier) {
                     w.addParticle(ParticleTypes.LAVA, px, py, pz, motionX, motionY * 1.2, motionZ);
                 }
             }
 
-            
+
             if (this.age % 2 == 0 && fadeMultiplier > 0.2) {
                 w.addParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE,
                         getX() + (w.random.nextDouble() - 0.5) * 0.2,
@@ -429,7 +429,7 @@ public class ElementalAnomalyEntity extends Entity {
                         waveX, 0.2 * fadeMultiplier, waveZ);
             }
 
-            
+
             if (this.age % 2 == 0) {
                 w.addParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE,
                         getX() + (w.random.nextDouble() - 0.5) * 0.2,
@@ -438,7 +438,7 @@ public class ElementalAnomalyEntity extends Entity {
                         waveX, 0.2, waveZ);
             }
         } else if (type == 2) {
-            
+
             for (int i = 0; i < 15; i++) {
                 double px = getX() + (w.random.nextDouble() - 0.5) * 2.5;
                 double py = getY() + 0.5 + (w.random.nextDouble() - 0.5) * 2.5;
@@ -447,15 +447,15 @@ public class ElementalAnomalyEntity extends Entity {
                 w.addParticle(ParticleTypes.GLOW, px, py, pz, 0, 0, 0);
             }
 
-            
+
             if (this.age % 2 == 0) {
-                
+
                 w.addParticle(ParticleTypes.FLASH,
                         getX() + (w.random.nextDouble() - 0.5),
                         getY() + 0.5,
                         getZ() + (w.random.nextDouble() - 0.5), 0, 0, 0);
 
-                
+
                 w.addParticle(ParticleTypes.END_ROD, getX(), getY() + 0.5, getZ(), 0, 0, 0);
             }
         }
@@ -464,7 +464,7 @@ public class ElementalAnomalyEntity extends Entity {
     private void spawnAmbientParticles(int type, float r) {
         World w = this.getWorld();
         if (type == 0) {
-            
+
             if (w.random.nextFloat() < (0.08f * r)) {
                 w.addParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE,
                         getX() + (w.random.nextDouble() - 0.5) * r,
@@ -473,20 +473,20 @@ public class ElementalAnomalyEntity extends Entity {
                         0, 0.01, 0);
             }
         } else if (type == 1) {
-            
+
             if (w.random.nextInt(20) == 0) {
                 w.addParticle(ParticleTypes.ASH, getX()+(w.random.nextDouble()-0.5)*0.6, getY()+3.5, getZ()+(w.random.nextDouble()-0.5)*0.6, 0, -0.05, 0);
             }
-            
+
             w.playSound(null, getX(), getY(), getZ(), RegistryEntry.of(StalkerMod.BURNER_IDLE), SoundCategory.AMBIENT, 0.6f, 0.8f + w.random.nextFloat() * 0.4f);
         } else if (type == 2) {
-            
+
             if (w.random.nextInt(4) == 0) {
                 double a = w.random.nextDouble()*Math.PI*2;
                 double d = w.random.nextDouble()*r;
                 w.addParticle(ParticleTypes.ELECTRIC_SPARK, getX()+Math.cos(a)*d, getY()+0.1, getZ()+Math.sin(a)*d, 0, 0, 0);
             }
-            
+
             if (w.random.nextInt(60) == 0) {
                 w.playSound(null, getX(), getY(), getZ(), RegistryEntry.of(StalkerMod.ELECTRO_IDLE), SoundCategory.AMBIENT, 0.5f, 0.9f + w.random.nextFloat() * 0.2f); }
         }
@@ -494,20 +494,20 @@ public class ElementalAnomalyEntity extends Entity {
 
     private void drawAnomalyOutline(int type, float r) {
         World w = this.getWorld();
-        if (type == 0) { 
+        if (type == 0) {
             for (int i = 0; i < 15; i++) {
                 double a = 2.0 * Math.PI * i / 15;
-                
+
                 if (Math.sin(a) >= 0) {
                     w.addParticle(ParticleTypes.HAPPY_VILLAGER, getX() + Math.cos(a)*r, getY() + Math.sin(a)*r, getZ(), 0,0,0);
                     w.addParticle(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + Math.sin(a)*r, getZ() + Math.cos(a)*r, 0,0,0);
                 }
-                
+
                 w.addParticle(ParticleTypes.HAPPY_VILLAGER, getX() + Math.cos(a)*r, getY(), getZ() + Math.sin(a)*r, 0,0,0);
             }
-        } else if (type == 1) { 
+        } else if (type == 1) {
             for(double y=0; y<=3.5; y+=0.7) w.addParticle(ParticleTypes.FLAME, getX(), getY()+y, getZ(), 0,0,0);
-        } else if (type == 2) { 
+        } else if (type == 2) {
             for (int i=0; i<20; i++) {
                 double a = 2.0*Math.PI*i/20;
                 w.addParticle(ParticleTypes.GLOW, getX()+Math.cos(a)*r, getY()+0.1, getZ()+Math.sin(a)*r, 0,0,0);
@@ -579,7 +579,7 @@ public class ElementalAnomalyEntity extends Entity {
     }
     @Override
     public void remove(RemovalReason reason) {
-        
+
         if (!this.getWorld().isClient() && (this.type == 1 || this.type == 2)) {
             net.minecraft.util.math.BlockPos lightPos = this.getBlockPos();
             if (this.getWorld().getBlockState(lightPos).isOf(net.minecraft.block.Blocks.LIGHT)) {

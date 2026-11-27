@@ -22,7 +22,7 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
 public class BoltEntity extends ThrownItemEntity {
-    
+
     private static final TrackedData<Boolean> LANDED = DataTracker.registerData(BoltEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
 
     private int landedTicks = 0;

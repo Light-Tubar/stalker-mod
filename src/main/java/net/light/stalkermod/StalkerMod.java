@@ -21,6 +21,8 @@ import net.minecraft.item.ItemUsageContext;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
@@ -46,13 +48,13 @@ public class StalkerMod implements ModInitializer {
     public static final GameRules.Key<GameRules.BooleanRule> EMISSION_ENABLED = GameRuleRegistry.register(
             "emissionEnabled",
             GameRules.Category.UPDATES,
-            GameRuleFactory.createBooleanRule(false) // По умолчанию выключено!
+            GameRuleFactory.createBooleanRule(false)
     );
 
     public static final GameRules.Key<GameRules.IntRule> EMISSION_INTERVAL = GameRuleRegistry.register(
             "emissionInterval",
             GameRules.Category.UPDATES,
-            GameRuleFactory.createIntRule(72000) // По умолчанию 72000 тиков (1 час)
+            GameRuleFactory.createIntRule(72000)
     );
 
     static {
@@ -66,6 +68,12 @@ public class StalkerMod implements ModInitializer {
                         .build()
         );
     }
+
+    public static final GameRules.Key<GameRules.IntRule> SAVE_MODE = GameRuleRegistry.register(
+            "stalkerSaveMode",
+            GameRules.Category.UPDATES,
+            GameRuleFactory.createIntRule(0)
+    );
 
     public static final GameRules.Key<GameRules.IntRule> ANOMALY_SPAWN_MULTIPLIER = GameRuleRegistry.register(
             "anomalySpawnMultiplier",
@@ -142,7 +150,12 @@ public class StalkerMod implements ModInitializer {
 
     public static final EntityType<ElementalAnomalyEntity> ELEMENTAL_ANOMALY = Registry.register(
             Registries.ENTITY_TYPE, Identifier.of(MOD_ID, "elemental_anomaly"),
-            EntityType.Builder.<ElementalAnomalyEntity>create(ElementalAnomalyEntity::new, SpawnGroup.MISC).dimensions(1.0f, 1.0f).build("elemental_anomaly"));
+            FabricEntityTypeBuilder.<ElementalAnomalyEntity>create(SpawnGroup.MISC, ElementalAnomalyEntity::new)
+                    .dimensions(EntityDimensions.fixed(1.0f, 1.0f))
+                    .trackRangeChunks(6)
+                    .trackedUpdateRate(10)
+                    .build()
+    );
 
     public static final ComponentType<Integer> MODE_COMPONENT = Registry.register(
             Registries.DATA_COMPONENT_TYPE, Identifier.of(MOD_ID, "mode"),
@@ -151,12 +164,20 @@ public class StalkerMod implements ModInitializer {
 
     public static final EntityType<AnomalyEntity> ANOMALY_ENTITY = Registry.register(
             Registries.ENTITY_TYPE, Identifier.of(MOD_ID, "anomaly"),
-            EntityType.Builder.<AnomalyEntity>create(AnomalyEntity::new, SpawnGroup.MISC).dimensions(1.0f, 1.0f).build("anomaly")
+            FabricEntityTypeBuilder.<AnomalyEntity>create(SpawnGroup.MISC, AnomalyEntity::new)
+                    .dimensions(EntityDimensions.fixed(1.0f, 1.0f))
+                    .trackRangeChunks(6)
+                    .trackedUpdateRate(10)
+                    .build()
     );
 
     public static final EntityType<EffectZoneEntity> EFFECT_ZONE_ENTITY = Registry.register(
             Registries.ENTITY_TYPE, Identifier.of(MOD_ID, "effect_zone"),
-            EntityType.Builder.<EffectZoneEntity>create(EffectZoneEntity::new, SpawnGroup.MISC).dimensions(1.0f, 1.0f).build("effect_zone")
+            FabricEntityTypeBuilder.<EffectZoneEntity>create(SpawnGroup.MISC, EffectZoneEntity::new)
+                    .dimensions(EntityDimensions.fixed(1.0f, 1.0f))
+                    .trackRangeChunks(6)
+                    .trackedUpdateRate(10)
+                    .build()
     );
 
     public static final net.minecraft.world.gen.feature.Feature<net.minecraft.world.gen.feature.DefaultFeatureConfig> ANOMALY_FEATURE =
@@ -200,7 +221,7 @@ public class StalkerMod implements ModInitializer {
                     return ActionResult.SUCCESS;
                 }
 
-                if (mode == 4 || mode == 5 || mode == 7) {
+                if (mode == 4 || mode == 5 || mode == 6) {
                     nbt.putInt("P2X", pos.getX());
                     nbt.putInt("P2Y", pos.getY());
                     nbt.putInt("P2Z", pos.getZ());
@@ -233,8 +254,8 @@ public class StalkerMod implements ModInitializer {
                             "message.stalkermod.mode.electro",
                             "message.stalkermod.mode.radiation",
                             "message.stalkermod.mode.psi",
-                            "message.stalkermod.mode.setting",
-                            "message.stalkermod.mode.safezone"
+                            "message.stalkermod.mode.safezone",
+                            "message.stalkermod.mode.setting"
                     };
 
                     user.sendMessage(Text.translatable("message.stalkermod.mode_format", Text.translatable(modeKeys[mode])), true);
@@ -242,17 +263,18 @@ public class StalkerMod implements ModInitializer {
                 return TypedActionResult.success(itemStack);
             }
 
-            if ((mode == 4 || mode == 5 || mode == 7) && !world.isClient()) {
+            if ((mode == 4 || mode == 5 || mode == 6) && !world.isClient()) {
                 NbtCompound nbt = itemStack.getOrDefault(DataComponentTypes.CUSTOM_DATA, NbtComponent.DEFAULT).copyNbt();
                 if (nbt.contains("P1X") && nbt.contains("P2X")) {
                     BlockPos p1 = new BlockPos(nbt.getInt("P1X"), nbt.getInt("P1Y"), nbt.getInt("P1Z"));
                     BlockPos p2 = new BlockPos(nbt.getInt("P2X"), nbt.getInt("P2Y"), nbt.getInt("P2Z"));
 
                     EffectZoneEntity zone = new EffectZoneEntity(EFFECT_ZONE_ENTITY, world);
-                    int zoneType = (mode == 4) ? 1 : (mode == 5) ? 2 : 3; // 3 - Безопасная зона
+                    int zoneType = (mode == 4) ? 1 : (mode == 5) ? 2 : 3;
                     float zoneStrength = nbt.contains("ZoneStrength") ? nbt.getFloat("ZoneStrength") : 1.0f;
 
                     zone.setZoneData(p1, p2, zoneType, zoneStrength);
+                    zone.setPosition(zone.getZoneBox().getCenter());
                     world.spawnEntity(zone);
 
                     nbt.remove("ZoneStrength");
@@ -372,7 +394,12 @@ public class StalkerMod implements ModInitializer {
     public void onInitialize() {
         LOGGER.info("Инициализация Stalker Mod...");
 
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(net.light.stalkermod.network.CloseScreenPayload.ID, net.light.stalkermod.network.CloseScreenPayload.CODEC);
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playC2S().register(net.light.stalkermod.network.SaveActionPayload.ID, net.light.stalkermod.network.SaveActionPayload.CODEC);
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(net.light.stalkermod.network.LoadingScreenPayload.ID, net.light.stalkermod.network.LoadingScreenPayload.CODEC);
         net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(net.light.stalkermod.network.EmissionPayload.ID, net.light.stalkermod.network.EmissionPayload.CODEC);
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(net.light.stalkermod.network.SyncSavesPayload.ID, net.light.stalkermod.network.SyncSavesPayload.CODEC);
+
         EmissionManager.register();
         ModBlocks.registerModBlocks();
         SHELF_BLOCK_ENTITY = Registry.register(
@@ -382,8 +409,7 @@ public class StalkerMod implements ModInitializer {
                         ModBlocks.OAK_SHELF, ModBlocks.SPRUCE_SHELF, ModBlocks.BIRCH_SHELF,
                         ModBlocks.JUNGLE_SHELF, ModBlocks.ACACIA_SHELF, ModBlocks.DARK_OAK_SHELF,
                         ModBlocks.MANGROVE_SHELF, ModBlocks.CHERRY_SHELF, ModBlocks.PALE_OAK_SHELF,
-                        ModBlocks.BAMBOO_SHELF, ModBlocks.CRIMSON_SHELF, ModBlocks.WARPED_SHELF
-                ).build(null));
+                        ModBlocks.BAMBOO_SHELF, ModBlocks.CRIMSON_SHELF, ModBlocks.WARPED_SHELF                ).build(null));
         Registry.register(Registries.ITEM, Identifier.of(MOD_ID, "anomaly_spawner"), ANOMALY_SPAWNER);
         Registry.register(Registries.ITEM, Identifier.of(MOD_ID, "bolt"), BOLT_ITEM);
         Registry.register(Registries.SOUND_EVENT, TRAMPOLINE_IDLE_ID, TRAMPOLINE_IDLE);
@@ -401,6 +427,39 @@ public class StalkerMod implements ModInitializer {
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.TOOLS).register(content -> {
             content.add(ANOMALY_SPAWNER);
             content.add(BOLT_ITEM);
+        });
+
+        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            SaveManager.syncSaves(server, handler.getPlayer());
+        });
+
+        net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(net.light.stalkermod.network.SaveActionPayload.ID, (payload, context) -> {
+            context.server().execute(() -> {
+                boolean hasAccess = context.player().hasPermissionLevel(2) || context.server().isHost(context.player().getGameProfile());
+
+                if (!hasAccess) {
+                    context.player().sendMessage(Text.translatable("message.stalkermod.no_permission"), true);
+                    return;
+                }
+
+                int requestedMode = payload.mode();
+
+                if (requestedMode == 0) {
+                    requestedMode = context.server().getGameRules().getInt(SAVE_MODE);
+                }
+
+                if (requestedMode == 0) return;
+
+                if (payload.action() == 1) {
+                    SaveManager.saveGame(context.server(), requestedMode, payload.slot());
+                } else if (payload.action() == 2) {
+                    SaveManager.triggerLoad(context.server(), requestedMode, payload.slot());
+                }
+            });
+        });
+
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
+            SaveManager.tick(server);
         });
 
         COPPER_GOLEM_STATUE_ENTITY = Registry.register(
@@ -429,6 +488,27 @@ public class StalkerMod implements ModInitializer {
                 net.minecraft.world.gen.GenerationStep.Feature.SURFACE_STRUCTURES,
                 net.minecraft.registry.RegistryKey.of(net.minecraft.registry.RegistryKeys.PLACED_FEATURE, Identifier.of(MOD_ID, "world_anomalies"))
         );
+
+        net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents.ALLOW_DEATH.register((player, damageSource, damageAmount) -> {
+            MinecraftServer server = player.getServer();
+            if (server != null) {
+                int mode = server.getGameRules().getInt(SAVE_MODE);
+
+                if (mode > 0) {
+                    player.setHealth(1.0f);
+                    player.clearStatusEffects();
+
+                    SaveManager.triggerLoad(server, mode, 0);
+
+                    return false;
+                }
+            }
+            return true;
+        });
+
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            SaveManager.resetState();
+        });
 
         net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             dispatcher.register(net.minecraft.server.command.CommandManager.literal("emission")
@@ -494,6 +574,30 @@ public class StalkerMod implements ModInitializer {
                             )
                     )
             );
+
+            dispatcher.register(net.minecraft.server.command.CommandManager.literal("stalkersave")
+                    .requires(source -> source.hasPermissionLevel(2))
+                    .then(net.minecraft.server.command.CommandManager.literal("mode")
+                            .then(net.minecraft.server.command.CommandManager.argument("mode", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 2))
+                                    .executes(context -> {
+                                        int mode = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(context, "mode");
+                                        context.getSource().getServer().getGameRules().get(SAVE_MODE).set(mode, context.getSource().getServer());
+
+                                        if (mode == 0) {
+                                            context.getSource().sendFeedback(() -> Text.translatable("command.stalkermod.save.mode_0"), true);
+                                        }
+                                        if (mode == 1) {
+                                            context.getSource().sendFeedback(() -> Text.translatable("command.stalkermod.save.mode_1"), true);
+                                        }
+                                        if (mode == 2) {
+                                            context.getSource().sendFeedback(() -> Text.translatable("command.stalkermod.save.mode_2"), true);
+                                        }
+
+                                        return 1;
+                                    })
+                            )
+                    )
+            );
         });
 
         AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) -> {
@@ -505,7 +609,7 @@ public class StalkerMod implements ModInitializer {
                     NbtCompound nbt = stack.getOrDefault(DataComponentTypes.CUSTOM_DATA, NbtComponent.DEFAULT).copyNbt();
                     int mode = stack.getOrDefault(MODE_COMPONENT, 0);
 
-                    if (player.isSneaking() && mode == 6) {
+                    if (player.isSneaking() && mode == 7) {
                         float currentStrength = nbt.contains("ZoneStrength") ? nbt.getFloat("ZoneStrength") : 0.0f;
                         float newStrength = currentStrength >= 10.0f ? 1.0f : currentStrength + 1.0f;
                         nbt.putFloat("ZoneStrength", newStrength);
@@ -515,7 +619,7 @@ public class StalkerMod implements ModInitializer {
                         return ActionResult.SUCCESS;
                     }
 
-                    if (mode == 4 || mode == 5 || mode == 7) {
+                    if (mode == 4 || mode == 5 || mode == 6) {
                         nbt.putInt("P1X", pos.getX());
                         nbt.putInt("P1Y", pos.getY());
                         nbt.putInt("P1Z", pos.getZ());
@@ -526,7 +630,7 @@ public class StalkerMod implements ModInitializer {
                     }
                 } else {
                     int mode = stack.getOrDefault(MODE_COMPONENT, 0);
-                    if (player.isSneaking() || mode == 4 || mode == 5 || mode == 7) return ActionResult.SUCCESS;
+                    if (player.isSneaking() || mode == 4 || mode == 5 || mode == 6) return ActionResult.SUCCESS;
                 }
             }
             return ActionResult.PASS;
@@ -539,6 +643,7 @@ public class StalkerMod implements ModInitializer {
                 EmissionManager.emissionTimer = data.savedTimer;
                 EmissionManager.isEmissionDamage = data.savedIsEmissionDamage;
                 EmissionManager.postEffectTimer = data.savedPostEffectTimer;
+                SaveManager.loadMeta(server);
 
                 LOGGER.info("Данные Выброса успешно загружены! Таймер: " + EmissionManager.emissionTimer + ", Остывание: " + EmissionManager.postEffectTimer);
             }

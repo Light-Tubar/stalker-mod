@@ -29,7 +29,7 @@ public class CopperGolemStatueBlock extends BlockWithEntity implements Oxidizabl
     private final Oxidizable.OxidationLevel oxidationLevel;
 
     private static final VoxelShape STANDING_SHAPE = Block.createCuboidShape(4, 0, 4, 12, 16, 12);
-    private static final VoxelShape SITTING_SHAPE = Block.createCuboidShape(3, 0, 3, 13, 12, 13);
+    private static final VoxelShape SITTING_SHAPE = Block.createCuboidShape(3, 0, 3, 13, 16, 13);
     private static final VoxelShape RUNNING_SHAPE = Block.createCuboidShape(2, 0, 2, 14, 16, 14);
     private static final VoxelShape STAR_SHAPE = Block.createCuboidShape(2, 0, 2, 14, 16, 14);
 
@@ -121,7 +121,6 @@ public class CopperGolemStatueBlock extends BlockWithEntity implements Oxidizabl
 
     @Override
     public <T extends net.minecraft.block.entity.BlockEntity> net.minecraft.block.entity.BlockEntityTicker<T> getTicker(World world, BlockState state, net.minecraft.block.entity.BlockEntityType<T> type) {
-        // Запускаем тикер только на стороне сервера
         return world.isClient ? null : validateTicker(type, net.light.stalkermod.StalkerMod.COPPER_GOLEM_STATUE_ENTITY, net.light.stalkermod.block.entity.CopperGolemStatueBlockEntity::serverTick);
     }
 }

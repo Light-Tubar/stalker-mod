@@ -21,30 +21,30 @@ public class BoltEntityRenderer extends EntityRenderer<BoltEntity> {
 
     @Override
     public void render(BoltEntity entity, float yaw, float tickDelta, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light) {
-        
+
         matrices.push();
 
-        
+
         matrices.translate(0.0, 0.125, 0.0);
 
-        
+
         float currentPitch = net.minecraft.util.math.MathHelper.lerp(tickDelta, entity.prevPitch, entity.getPitch());
         float currentYaw = net.minecraft.util.math.MathHelper.lerp(tickDelta, entity.prevYaw, entity.getYaw());
 
-        
+
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(currentYaw));
         matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(currentPitch));
 
-        
+
         matrices.scale(0.25f, 0.25f, 0.25f);
 
-        
+
         this.itemRenderer.renderItem(entity.getStack(), ModelTransformationMode.FIXED, light, OverlayTexture.DEFAULT_UV, matrices, vertexConsumers, entity.getWorld(), entity.getId());
 
-        
+
         matrices.pop();
 
-        
+
         super.render(entity, yaw, tickDelta, matrices, vertexConsumers, light);
     }
 

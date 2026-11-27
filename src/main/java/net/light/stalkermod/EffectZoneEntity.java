@@ -5,7 +5,7 @@ import net.fabricmc.api.Environment;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity; 
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
@@ -40,8 +40,8 @@ public class EffectZoneEntity extends Entity {
 
     public EffectZoneEntity(EntityType<?> type, World world) {
         super(type, world);
-        this.noClip = true;        
-        this.setNoGravity(true);   
+        this.noClip = true;
+        this.setNoGravity(true);
     }
 
     public void setZoneData(BlockPos p1, BlockPos p2, int type, float strength) {
@@ -85,26 +85,18 @@ public class EffectZoneEntity extends Entity {
             this.strength = this.dataTracker.get(SYNC_STRENGTH);
         }
 
-        if (this.pos1 == null || this.pos2 == null) {
+        if (this.pos1 == null || this.pos2 == null || (this.pos1.equals(BlockPos.ORIGIN) && this.pos2.equals(BlockPos.ORIGIN))) {
             return;
         }
 
-        
-        
-        
         Box fullZoneBox = getZoneBox();
         Vec3d center = fullZoneBox.getCenter();
 
-
-
         this.setPosition(center);
 
-        
-        
-        
         if (!this.getWorld().isClient()) {
             if (this.age % 20 == 0) {
-                List<LivingEntity> targets = this.getWorld().getEntitiesByClass(LivingEntity.class, fullZoneBox, e -> {
+                java.util.List<LivingEntity> targets = this.getWorld().getEntitiesByClass(LivingEntity.class, fullZoneBox, e -> {
                     if (!e.isAlive()) return false;
                     if (e instanceof PlayerEntity player) {
                         return !player.isCreative() && !player.isSpectator();
@@ -119,7 +111,6 @@ public class EffectZoneEntity extends Entity {
         }
 
         if (this.getWorld().isClient()) {
-
             if (this.type != 3 && this.getRandom().nextFloat() < (0.05f * this.strength)) {
                 double x = fullZoneBox.minX + this.getRandom().nextDouble() * (fullZoneBox.maxX - fullZoneBox.minX);
                 double y = fullZoneBox.minY + this.getRandom().nextDouble() * (fullZoneBox.maxY - fullZoneBox.minY);
@@ -127,7 +118,6 @@ public class EffectZoneEntity extends Entity {
                 this.getWorld().addParticle(this.type == 1 ? net.minecraft.particle.ParticleTypes.HAPPY_VILLAGER : net.minecraft.particle.ParticleTypes.WITCH, x, y, z, 0, 0, 0);
             }
 
-            
             var player = net.minecraft.client.MinecraftClient.getInstance().player;
             if (player != null && player.isHolding(StalkerMod.ANOMALY_SPAWNER)) {
                 drawBoxOutline(fullZoneBox);
@@ -142,15 +132,15 @@ public class EffectZoneEntity extends Entity {
         float effectiveStrength = this.strength;
 
         if (entity instanceof PlayerEntity player) {
-            if (this.type == 1) { 
+            if (this.type == 1) {
                 effectiveStrength += StalkerMod.getInventoryRadiation(player);
             }
-            else if (this.type == 2) { 
+            else if (this.type == 2) {
                 effectiveStrength += StalkerMod.getInventoryPsi(player);
             }
         }
 
-        
+
         effectiveStrength = Math.max(0.0f, effectiveStrength);
 
         if (effectiveStrength == 0.0f) return;
@@ -251,20 +241,20 @@ public class EffectZoneEntity extends Entity {
     }
 
 
-    
+
     @Override
     protected void writeCustomDataToNbt(net.minecraft.nbt.NbtCompound nbt) {
         nbt.putInt("ZoneType", this.type);
         nbt.putFloat("Strength", this.strength);
 
-        
+
         if (this.pos1 != null) {
             nbt.putInt("P1X", this.pos1.getX());
             nbt.putInt("P1Y", this.pos1.getY());
             nbt.putInt("P1Z", this.pos1.getZ());
         }
 
-        
+
         if (this.pos2 != null) {
             nbt.putInt("P2X", this.pos2.getX());
             nbt.putInt("P2Y", this.pos2.getY());

@@ -63,7 +63,7 @@ public abstract class LightningEntityMixin extends Entity {
 
                 if (currentState != state) {
                     world.setBlockState(target, currentState);
-                    world.syncWorldEvent(3002, target, -1); // Звук и частицы очистки меди
+                    world.syncWorldEvent(3002, target, -1);
                 }
             }
         }
